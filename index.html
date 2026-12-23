@@ -206,7 +206,7 @@ nav .pe{width:26px;height:26px}
 <div class="sp-hi">Welcome</div><div class="sp-name" id="spn"></div><div class="sp-sub" id="sps">Checking channels...</div><div class="sp-bar"><em></em></div></div></div><nav id="nav"></nav>
 <script>
 fetch('/api/brand').then(r=>r.json()).then(b=>{const el=document.getElementById('brand');if(!b.name)return;
-  const name=document.createElement('div');name.className='tt';name.innerHTML='<b></b><small>Watch ads, earn points</small>';name.firstChild.textContent=b.name;
+  const name=document.createElement('div');name.className='tt';name.innerHTML='<b></b><small>Top players and tasks</small>';name.firstChild.textContent=b.name;
   const img=document.createElement('img');img.alt='';img.src='/bot-logo';
   img.onerror=()=>{const l=document.createElement('span');l.className='letter';l.textContent=b.name.charAt(0);img.replaceWith(l)};
   const pt=document.createElement('span');pt.className='pill';pt.id='bpts';el.append(img,name,pt);el.hidden=false;if(typeof S!=='undefined'&&S.points!=null)pt.textContent='★ '+S.points}).catch(()=>{});
@@ -282,7 +282,7 @@ const open_tasks=()=>(S.tasks||[]).filter(t=>!t.done&&!t.mine&&!t.already).lengt
 // ---------- Bottom tab bar: label reveal (icons only, the active tab opens to show its name) ----------
 const navIc=i=>ic(i)||(P[i]?`<svg viewBox="0 0 24 24">${P[i]}</svg>`:'');
 function drawNav(){
-  const items=[['home','Home','home'],['tasks','Tasks','tasks'],['invite','Invite','users'],['profile','Profile','user'],...(S.admin?[['admin','Admin','shield']]:[])],nv=$('#nav'),key=items.map(x=>x[0]+(E[x[2]]||'')).join()+'|'+animLvl();
+  const items=[['home','Top','star'],['tasks','Tasks','tasks'],...(S.admin?[['admin','Admin','shield']]:[])],nv=$('#nav'),key=items.map(x=>x[0]+(E[x[2]]||'')).join()+'|'+animLvl();
   if(nv.dataset.k===key&&nv.children.length===items.length){
     [...nv.children].forEach((b,n)=>{const k=items[n][0];b.classList.toggle('on',tab===k);const c=k==='tasks'?open_tasks():0;let bd=b.querySelector('.badge');
       if(c){if(!bd){bd=document.createElement('em');bd.className='badge';b.appendChild(bd)}bd.textContent=c}else if(bd)bd.remove()});
@@ -316,21 +316,8 @@ const promoCard=()=>`<div class="card"><div class="head">${tile('gift','g3')}<di
 async function redeem(){const r=await api('promo','POST',{code:v('pc')});await load();win(r.points,'Promo code redeemed.')}
 function home(){return `
 ${S.maintenance?`<div class="card" style="border-color:var(--red)"><b>Maintenance mode is ON</b><div class="mut">Only admins can use the app right now.</div></div>`:''}
-<div class="hero2"><small>${ic('star')} Your points</small><div class="n">${S.points}</div>
-${S.ad_pending||S.ad_started?`<div class="btns"><button class="light" onclick="run(collectNow)">${ic('star')} Collect ${S.ad_points} point</button><button class="dark" onclick="run(watch)">${ic('play')} Open ad again</button></div>`:`<button class="dark full" onclick="run(watch)">${ic('play')} Watch an ad, get ${S.ad_points} point</button>`}
-<div class="meter"><i style="width:${Math.min(100,S.ad_limit?S.ads_today/S.ad_limit*100:0)}%"></i></div><div class="meta"><span>Ads today</span><b>${S.ads_today} / ${S.ad_limit}</b></div></div>
-${checkin()}
-${contestCard()}
-<h2>${tile('gift','g2')} Rewards</h2>
-${(S.rewards||[]).length?(S.rewards||[]).map((r,i)=>{const mi=r.min_invites||0,need=Math.max(r.cost,r.min_points||0),np=Math.max(0,need-S.points),ni=Math.max(0,mi-S.invites),oa=r.opens_at?new Date(r.opens_at).getTime():0,wait=oa>Date.now(),ok=!np&&!ni&&!wait;
-const ph=r.image?`<img class="ph" src="/rimg/${r.id}" alt="" onerror="this.remove()">`:img(r.image_id,i);
-return `<div class="card"><div class="row"><b style="font-size:17px">${esc(r.title)}</b><span><span class="pill">${ic('star')}${r.cost}</span>${mi?` <span class="pill">${ic('users')}${mi}</span>`:''}</span></div>
-${wait?`<div class="rcd"><span>Opens in</span><b class="cd" data-end="${oa}">${fmtCd(oa-Date.now())}</b></div>`:''}
-<div style="margin-top:12px">${ph}</div>
-${r.body?`<div class="mut" style="margin-top:2px">${esc(r.body)}</div>`:''}
-<button class="full ${ok?'ok':'soft'}" style="margin-top:12px" ${ok?'':'disabled'} onclick="run(()=>claim(${r.id}))">${ok?ic('gift')+' Claim reward':'Locked'}</button></div>`}).join('')
-:`<div class="empty">${tile('gift','g2')}No rewards yet.<br>Check back soon.</div>`}
-${board('Top points','star','g4',S.top_points||[],u=>u.points+' pts')}`}
+${board('Top earners','star','g4',S.top_points||[],u=>u.points+' pts')}
+${board('Top inviters','users','g3',S.top_invites||[],u=>u.invites+' invites')}`}
 function invite(){
   const link=`https://t.me/${S.bot}?start=ref_${S.me}`;
   return `<div class="bar2"><div class="tt"><b>Invite ${ic('users')}</b><small>Earn ${S.invite_points} points per friend</small></div><span class="pill">${ic('users')} ${S.invites}</span></div>
@@ -359,7 +346,6 @@ function taskCard(t){
 <div class="row" style="margin-top:12px">${t.mine?`<span class="mut">${t.slots?t.joined+' / '+t.slots+' subscribers':'Your task'}</span><button class="bad" onclick="removeTask(${t.id})">${ic('trash')||'Delete'}</button>`:t.done?`<span class="st approved">${ic('check')} Completed</span>`:t.already?`<span class="mut">You had already joined. No points.</span>`:`<button class="soft full" onclick="run(()=>joinTask(${t.id},'${esc(t.link)}'))">${ic('out')} Join</button>
 <button class="full" onclick="run(()=>doTask(${t.id}))">${ic('check')} Verify</button>`}</div></div>`}
 function tasks(){return `<div class="bar2"><div class="tt"><b>Tasks ${ic('tasks')}</b><small>${open_tasks()} open now</small></div><button onclick="startAdd()">+ Add task</button></div>
-${promoCard()}
 ${addBox()}
 ${(S.tasks||[]).length?[...S.tasks].sort((a,b)=>((a.done||a.already)&&!a.mine?1:0)-((b.done||b.already)&&!b.mine?1:0)).map(taskCard).join(''):`<div class="empty">No tasks yet.<br>Check back soon.</div>`}`}
 function profile(){if(!PR)return '<p class="mut">Loading...</p>';const p=PR,uu=(tg.initDataUnsafe&&tg.initDataUnsafe.user)||{};
